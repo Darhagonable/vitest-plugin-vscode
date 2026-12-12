@@ -7,4 +7,5 @@ export default defineConfig({
   format: ['esm', 'cjs'],
   sourcemap: true,
   hash: false,
+  fixedExtension: false,
 });

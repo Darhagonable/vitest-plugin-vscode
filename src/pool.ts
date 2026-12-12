@@ -97,7 +97,7 @@ export class VSCodePoolWorker implements PoolWorker {
         version: process.env.VSCODE_VERSION ?? this.options.version,
         cachePath: this.options.cachePath,
         extensionDevelopmentPath: this.options.extensionDevelopmentPath ?? config.root,
-        extensionTestsPath: require.resolve('./vscode-worker.mjs'),
+        extensionTestsPath: require.resolve('./vscode-worker.js'),
         reuseMachineInstall: this.options.reuseMachineInstall,
         extensionTestsEnv: {
           ...this.options.extensionTestsEnv,
