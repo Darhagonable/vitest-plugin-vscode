@@ -21,6 +21,9 @@ export function vscodePlugin(options: VSCodeOptions = {}): Plugin {
         throw new Error('[vitest-plugin-vscode] test.pool is managed by vscodePlugin().');
 
       config.test ??= {};
+      // isolate: false shares one host; vitest batches files only when maxWorkers is 1
+      if (config.test.isolate === false)
+        config.test.maxWorkers ??= 1;
       config.test.pool = {
         name: 'vscodePool',
         createPoolWorker: (poolOptions) => new VSCodePoolWorker(poolOptions, options)
