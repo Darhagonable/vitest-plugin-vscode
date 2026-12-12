@@ -159,8 +159,4 @@ export class VSCodePoolWorker implements PoolWorker {
     }
     this.stopping = false;
   }
-
-  canReuse() {
-    return this.options.reuseWorker !== false;
-  }
 }

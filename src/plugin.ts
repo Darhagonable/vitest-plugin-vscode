@@ -3,15 +3,7 @@ import type { Plugin } from 'vitest/config';
 import { downloadAndUnzipVSCode, type TestOptions } from '@vscode/test-electron';
 import { VSCodePoolWorker } from './pool';
 
-export interface VSCodeOptions extends Partial<Omit<TestOptions, 'extensionTestsPath'>> {
-  /**
-   * Allow Vitest to reuse the extension-host worker across test files.
-   * Effective with vitest's `isolate: false`.
-   *
-   * Defaults to `true`.
-   */
-  reuseWorker?: boolean;
-}
+export interface VSCodeOptions extends Partial<Omit<TestOptions, 'extensionTestsPath'>> { }
 
 export function vscodePlugin(options: VSCodeOptions = {}): Plugin {
   return {
