@@ -1,8 +1,10 @@
 # vitest-plugin-vscode
 
-[![npm](https://img.shields.io/npm/v/vitest-plugin-vscode?color=44cc11)](https://www.npmjs.com/package/vitest-plugin-vscode)
-[![CI](https://github.com/Darhagonable/vitest-plugin-vscode/actions/workflows/ci.yml/badge.svg)](https://github.com/Darhagonable/vitest-plugin-vscode/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![NPM Version](https://badge.fury.io/js/vitest-plugin-vscode.svg)](https://npmjs.org/package/vitest-plugin-vscode)
+[![License](https://img.shields.io/badge/License-MIT-blue)](https://github.com/Darhagonable/vitest-plugin-vscode/blob/main/LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-blue)](https://makeapullrequest.com)
+![CI](https://github.com/Darhagonable/vitest-plugin-vscode/actions/workflows/ci.yml/badge.svg)
+[![GitHub Repo stars](https://img.shields.io/github/stars/Darhagonable/vitest-plugin-vscode?style=social)](https://github.com/Darhagonable/vitest-plugin-vscode/stargazers)
 
 **Test your VS Code extensions with the real deal.** A Vitest plugin that runs your test suites inside an actual VS Code Extension Host. No Mocha, no mocks, no compromises.
 
