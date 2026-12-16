@@ -6,11 +6,7 @@ import * as net from 'node:net';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { createRequire } from 'node:module';
-import {
-  runTests,
-  SilentReporter,
-  TestRunFailedError
-} from '@vscode/test-electron';
+import { runTests, SilentReporter } from '@vscode/test-electron';
 import { Ipc } from './utils/ipc';
 import type { PoolOptions, PoolWorker, WorkerRequest } from 'vitest/node';
 import type { VSCodeOptions } from './plugin';
@@ -24,7 +20,6 @@ export class VSCodePoolWorker implements PoolWorker {
   private ipc: Ipc | undefined;
   private run: Promise<number> | undefined;
   private profilePath: string | undefined;
-  private stopping = false;
 
   constructor(
     private readonly poolOptions: PoolOptions,
@@ -81,82 +76,58 @@ export class VSCodePoolWorker implements PoolWorker {
     if (this.options.launchArgs)
       launchArgs.push(...this.options.launchArgs);
 
-    try {
-      this.server = net.createServer((socket) => {
-        this.ipc = new Ipc(socket);
-      });
+    this.server = net.createServer((socket) => {
+      this.ipc = new Ipc(socket);
+    });
 
-      await once(this.server.listen(0, '127.0.0.1'), 'listening');
-      const address = this.server.address();
+    await once(this.server.listen(0, '127.0.0.1'), 'listening');
+    const address = this.server.address();
 
-      if (!address || typeof address === 'string')
-        throw new Error('Could not allocate IPC port for VS Code Vitest worker.');
+    if (!address || typeof address === 'string')
+      throw new Error('Could not allocate IPC port for VS Code Vitest worker.');
 
-      this.run = runTests({
-        vscodeExecutablePath: this.options.vscodeExecutablePath,
-        version: process.env.VSCODE_VERSION ?? this.options.version,
-        cachePath: this.options.cachePath,
-        extensionDevelopmentPath: this.options.extensionDevelopmentPath ?? config.root,
-        extensionTestsPath: require.resolve('./vscode-worker.js'),
-        reuseMachineInstall: this.options.reuseMachineInstall,
-        extensionTestsEnv: {
-          ...this.options.extensionTestsEnv,
-          // the extension host sets this; VS Code must boot as Electron, not Node
-          ELECTRON_RUN_AS_NODE: undefined,
-          VITEST_RUNNER_IPC_HOST: '127.0.0.1',
-          VITEST_RUNNER_IPC_PORT: String(address.port)
-        },
-        stdout: this.options.stdout,
-        stderr: this.options.stderr,
-        launchArgs: launchArgs,
-        reporter: new SilentReporter()
-      });
+    this.run = runTests({
+      vscodeExecutablePath: this.options.vscodeExecutablePath,
+      version: process.env.VSCODE_VERSION ?? this.options.version,
+      cachePath: this.options.cachePath,
+      extensionDevelopmentPath: this.options.extensionDevelopmentPath ?? config.root,
+      extensionTestsPath: require.resolve('./vscode-worker.js'),
+      reuseMachineInstall: this.options.reuseMachineInstall,
+      extensionTestsEnv: {
+        ...this.options.extensionTestsEnv,
+        // the extension host sets this; VS Code must boot as Electron, not Node
+        ELECTRON_RUN_AS_NODE: undefined,
+        VITEST_RUNNER_IPC_HOST: '127.0.0.1',
+        VITEST_RUNNER_IPC_PORT: String(address.port)
+      },
+      stdout: this.options.stdout,
+      stderr: this.options.stderr,
+      launchArgs: launchArgs,
+      reporter: new SilentReporter()
+    });
 
-      const connected = once(this.server, 'connection');
-      const timer = setTimeout(config.inspector.waitForDebugger ? 300_000 : 30_000, 'timed out', { ref: false });
+    const connected = once(this.server, 'connection');
+    const timer = setTimeout(config.inspector.waitForDebugger ? 300_000 : 30_000, 'timed out', { ref: false });
 
-      const bridge = await Promise.race([connected, this.run, timer]);
+    const bridge = await Promise.race([connected, this.run, timer]);
 
-      if (typeof bridge === 'number' /*run exit code */)
-        throw new Error('VS Code exited before the extension-host Vitest bridge connected.');
+    if (typeof bridge === 'number' /*run exit code */)
+      throw new Error('VS Code exited before the extension-host Vitest bridge connected.');
 
-      if (bridge === 'timed out')
-        throw new Error('Timed out waiting for the VS Code extension-host Vitest bridge to connect.');
-
-      this.run.catch((error) => {
-        if (!this.stopping)
-          this.ipc?.emit('error', error);
-      });
-    } catch (error) {
-      await this.cleanup();
-      throw error;
-    }
+    if (bridge === 'timed out')
+      throw new Error('Timed out waiting for the VS Code extension-host Vitest bridge to connect.');
   }
 
   async stop() {
-    this.stopping = true;
-    try {
-      this.ipc?.close();
-      await this.run?.catch((error) => {
-        if (!(error instanceof TestRunFailedError))
-          throw error;
-      });
-    } finally {
-      await this.cleanup();
-    }
-  }
-
-  private async cleanup() {
-    this.stopping = true;
-    this.ipc?.destroy();
     this.server?.close();
-    this.ipc = undefined;
-    this.server = undefined;
-    this.run = undefined;
-    if (this.profilePath) {
+
+    if (!this.ipc)
+      return;
+
+    this.ipc.close();
+    await this.run?.catch(() => undefined);
+
+    if (this.profilePath)
       await rm(this.profilePath, { recursive: true, force: true }).catch(() => undefined);
-      this.profilePath = undefined;
-    }
-    this.stopping = false;
   }
 }

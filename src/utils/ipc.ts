@@ -18,10 +18,6 @@ export class Ipc extends EventEmitter {
   }
 
   close() {
-    this.socket.end();
-  }
-
-  destroy() {
     this.socket.destroy();
   }
 }
