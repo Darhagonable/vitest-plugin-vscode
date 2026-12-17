@@ -8,9 +8,9 @@ export class Ipc extends EventEmitter {
     super();
 
     socket.on('connect', () => this.emit('connect'));
-    socket.on('error', (error) => this.emit('error', error));
     socket.on('close', () => this.emit('exit'));
-    createInterface({ input: socket }).on('line', (line) => this.emit('message', parse(line)));
+    createInterface({ input: socket }).on('line', (line) => this.emit('message', parse(line)))
+      .on('error', (error) => this.listenerCount('error') && this.emit('error', error));
   }
 
   send(message: unknown) {

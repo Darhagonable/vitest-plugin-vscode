@@ -5,12 +5,11 @@ import { Ipc } from './utils/ipc';
 
 export async function run() {
   const port = Number(process.env.VITEST_RUNNER_IPC_PORT);
-  const host = process.env.VITEST_RUNNER_IPC_HOST || '127.0.0.1';
 
   if (!Number.isInteger(port) || port <= 0)
     throw new Error('Missing VITEST_RUNNER_IPC_PORT for Vitest VS Code bridge.');
 
-  const ipc = new Ipc(net.connect({ host, port }));
+  const ipc = new Ipc(net.connect({ port }));
   await once(ipc, 'connect');
 
   init({

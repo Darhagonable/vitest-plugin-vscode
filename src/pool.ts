@@ -35,10 +35,7 @@ export class VSCodePoolWorker implements PoolWorker {
   }
 
   send(message: WorkerRequest) {
-    if (!this.ipc)
-      throw new Error('VS Code extension-host worker is not connected.');
-
-    this.ipc.send(message);
+    this.ipc?.send(message);
   }
 
   deserialize(data: unknown) {
@@ -80,7 +77,7 @@ export class VSCodePoolWorker implements PoolWorker {
       this.ipc = new Ipc(socket);
     });
 
-    await once(this.server.listen(0, '127.0.0.1'), 'listening');
+    await once(this.server.listen(0, 'localhost'), 'listening');
     const address = this.server.address();
 
     if (!address || typeof address === 'string')
@@ -97,7 +94,6 @@ export class VSCodePoolWorker implements PoolWorker {
         ...this.options.extensionTestsEnv,
         // the extension host sets this; VS Code must boot as Electron, not Node
         ELECTRON_RUN_AS_NODE: undefined,
-        VITEST_RUNNER_IPC_HOST: '127.0.0.1',
         VITEST_RUNNER_IPC_PORT: String(address.port)
       },
       stdout: this.options.stdout,

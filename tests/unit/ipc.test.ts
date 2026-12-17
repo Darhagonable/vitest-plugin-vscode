@@ -19,6 +19,7 @@ async function createSocketPair() {
   return {
     a: new Ipc(connection),
     b: new Ipc(socket),
+    connection,
     close: () => {
       connection.destroy();
       socket.destroy();
@@ -88,5 +89,23 @@ describe('Ipc', () => {
     const closed = new Promise((resolve) => pair.a.on('exit', resolve));
     pair.b.close();
     await closed;
+  });
+
+  it('passes a socket error to its error listener once, without also throwing', async () => {
+    const exited = new Promise((resolve) => pair.a.on('exit', resolve));
+    const errors: unknown[] = [];
+    pair.a.on('error', (error) => errors.push(error));
+
+    pair.connection.destroy(new Error('read ECONNRESET'));
+    await exited;
+
+    expect(errors).toEqual([new Error('read ECONNRESET')]);
+  });
+
+  it('drops a socket error when nobody listens for it', async () => {
+    const exited = new Promise((resolve) => pair.a.on('exit', resolve));
+
+    pair.connection.destroy(new Error('read ECONNRESET'));
+    await exited;
   });
 });
