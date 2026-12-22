@@ -101,6 +101,8 @@ export class VSCodePoolWorker implements PoolWorker {
       launchArgs: launchArgs,
       reporter: new SilentReporter()
     });
+    // Vitest skips stop() after an unexpected exit, which would leave the server and profile behind.
+    this.run.catch(() => this.stop());
 
     const connected = once(this.server, 'connection');
     const timer = setTimeout(config.inspector.waitForDebugger ? 300_000 : 30_000, 'timed out', { ref: false });
